@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Irys — Organic Tech Tree Badge</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --bg:#04060a;
+    --card:#071018;
+    --green:#00ff95;
+    --muted:#e6fff0;
+  }
+  body{background:var(--bg); color:var(--muted); font-family:Inter,system-ui,Arial,sans-serif; padding:18px;}
+  .container{max-width:420px;margin:0 auto;}
+  .input{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:#071018;color:var(--muted); margin-bottom:8px}
+  .btn{display:block;width:100%;padding:12px;border-radius:10px;border:0;font-weight:700;}
+  .btn-cta{background:linear-gradient(90deg,var(--green) 0%, #00e676 100%); color:#001107}
+  .card{background:linear-gradient(180deg, rgba(6,10,12,0.9), rgba(8,12,14,0.95)); padding:28px;border-radius:18px;border:1px solid rgba(0,255,149,0.06); text-align:center;}
+  .tree-wrap{display:flex;justify-content:center;margin-bottom:12px;}
+  .display-name{color:var(--green);font-weight:700;font-size:20px;margin-top:10px;margin-bottom:4px}
+  .role{color:#bfffe0;font-weight:700;font-size:20px;margin-top:8px}
+  .tx{color:#cfeee0;margin-top:6px;font-size:14px}
+  /* gentle card border glow */
+  .card { box-shadow: 0 10px 30px rgba(0,255,149,0.03); }
+  .tree-svg { filter: drop-shadow(0 8px 14px rgba(0,255,149,0.06)); }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h2 style="text-align:center;color:var(--green);font-weight:800;margin-bottom:14px">Irys Testnet Badge — Organic</h2>
+
+    <input id="username" class="input" placeholder="Enter X username (no @)" />
+    <input id="wallet" class="input" placeholder="Enter wallet address (0x...)" />
+    <button id="gen" class="btn btn-cta" onclick="generateCard()">Generate Badge</button>
+
+    <div style="margin-top:16px;">
+      <div id="card" class="card" style="display:none;">
+        <div id="treeWrap" class="tree-wrap"></div>
+        <div class="display-name" id="displayName"></div>
+        <div class="tx" id="txCount"></div>
+        <div class="role" id="roleName"></div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;gap:8px;">
+      <button id="dl" class="btn" style="flex:1;display:none;background:#0b2b12;color:var(--muted);border-radius:10px" onclick="downloadCard()">Download PNG</button>
+      <button id="sx" class="btn" style="flex:1;display:none;background:#1e6fe6;color:white;border-radius:10px" onclick="shareToX()">Share to X</button>
+    </div>
+  </div>
+
+<script>
+const RPC_URL = "https://testnet-rpc.irys.xyz/v1/execution-rpc";
+
+/* Organic-style SVGs (more branches per level) */
+const organicTrees = {
+  small: `<svg width="220" height="200" viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg" class="tree-svg">
+    <defs><linearGradient id="og1" x1="0" x2="1"><stop offset="0" stop-color="#00ff95"/><stop offset="1" stop-color="#00e676"/></linearGradient></defs>
+    <path d="M110 180 v-40" stroke="#7a5a39" stroke-width="5" stroke-linecap="round"/>
+    <path d="M110 140 c -22 -18 -20 -50 0 -58" stroke="url(#og1)" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M110 140 c 22 -18 20 -50 0 -58" stroke="url(#og1)" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="85" cy="95" r="6" fill="#00ff95"/><circle cx="135" cy="95" r="6" fill="#00ff95"/>
+  </svg>`,
+
+  medium: `<svg width="260" height="240" viewBox="0 0 260 240" xmlns="http://www.w3.org/2000/svg" class="tree-svg">
+    <defs><linearGradient id="og2" x1="0" x2="1"><stop offset="0" stop-color="#00ff95"/><stop offset="1" stop-color="#00e676"/></linearGradient></defs>
+    <path d="M130 230 v-60" stroke="#6f4a2a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M130 170 c -32 -28 -30 -78 0 -88" stroke="url(#og2)" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M130 170 c 32 -28 30 -78 0 -88" stroke="url(#og2)" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M130 140 c -18 -14 -16 -36 0 -42" stroke="url(#og2)" stroke-width="3" fill="none"/>
+    <path d="M130 140 c 18 -14 16 -36 0 -42" stroke="url(#og2)" stroke-width="3" fill="none"/>
+    <circle cx="100" cy="110" r="6" fill="#00ff95"/><circle cx="160" cy="110" r="6" fill="#00ff95"/>
+    <circle cx="130" cy="70" r="5" fill="#00ff95"/>
+  </svg>`,
+
+  big: `<svg width="320" height="300" viewBox="0 0 320 300" xmlns="http://www.w3.org/2000/svg" class="tree-svg">
+    <defs><linearGradient id="og3" x1="0" x2="1"><stop offset="0" stop-color="#00ff95"/><stop offset="1" stop-color="#00e676"/></linearGradient></defs>
+    <path d="M160 300 v-100" stroke="#5a3f26" stroke-width="8" stroke-linecap="round"/>
+    <path d="M160 200 c -48 -40 -42 -112 0 -128" stroke="url(#og3)" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M160 200 c 48 -40 42 -112 0 -128" stroke="url(#og3)" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M160 150 c -28 -22 -24 -60 0 -72" stroke="url(#og3)" stroke-width="4" fill="none"/>
+    <path d="M160 150 c 28 -22 24 -60 0 -72" stroke="url(#og3)" stroke-width="4" fill="none"/>
+    <circle cx="125" cy="130" r="6" fill="#00ff95"/><circle cx="195" cy="130" r="6" fill="#00ff95"/>
+    <circle cx="160" cy="90" r="6" fill="#00ff95"/>
+  </svg>`
+};
+
+async function getTx(w){
+  try{
+    const res = await fetch(RPC_URL,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({jsonrpc:"2.0", method:"eth_getTransactionCount", params:[w,"latest"], id:1})
+    });
+    const j = await res.json();
+    if(!j?.result) return 0;
+    return parseInt(j.result,16);
+  }catch(e){ console.error(e); return 0; }
+}
+
+async function generateCard(){
+  const user = (document.getElementById('username').value || '').trim();
+  const wallet = (document.getElementById('wallet').value || '').trim();
+  if(!wallet){ alert('Please enter wallet'); return; }
+
+  const btn = document.getElementById('gen'); btn.innerText='Generating...'; btn.disabled=true;
+
+  const tx = await getTx(wallet);
+  let svg, role;
+  if(tx <= 50){ svg = organicTrees.small; role = 'Testnet Deshi'; }
+  else if(tx <= 99){ svg = organicTrees.medium; role = 'Testnet Shugo'; }
+  else { svg = organicTrees.big; role = 'Testnet Shihan'; }
+
+  document.getElementById('treeWrap').innerHTML = svg;
+  document.getElementById('displayName').innerText = user ? '@' + user : '';
+  document.getElementById('txCount').innerText = 'Transactions: ' + tx;
+  document.getElementById('roleName').innerText = role;
+
+  document.getElementById('card').style.display = 'block';
+  document.getElementById('dl').style.display = 'inline-block';
+  document.getElementById('sx').style.display = 'inline-block';
+
+  btn.innerText='Generate Badge'; btn.disabled=false;
+}
+
+async function downloadCard(){
+  const card = document.getElementById('card');
+  const canvas = await html2canvas(card, { backgroundColor: getComputedStyle(document.body).backgroundColor, scale: 2 });
+  const link = document.createElement('a');
+  link.download = 'irys_organic_badge.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+function shareToX(){
+  const text = encodeURIComponent("Proud to be part of Irys Testnet 🌳 #IrysTestnet");
+  window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
+}
+</script>
+</body>
+</html>
